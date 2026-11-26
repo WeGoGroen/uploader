@@ -271,6 +271,15 @@ describe("OUT/Video — de montage van de Video Edit Agent", () => {
     expect(mediaDoelPad(adres, "OUT/_controle/Video", "foto.jpg")).toBeNull();
   });
 
+  it("laat de staande clips toe in hun eigen map binnen OUT/Video, en daar alleen video", () => {
+    const sub = "OUT/Video/Social Media Reels/video's";
+    expect(mediaDoelPad(adres, sub, "Dam 5, Amsterdam - Reel.mp4")).toBe(`${adres}/${sub}/Dam 5, Amsterdam - Reel.mp4`);
+    expect(mediaDoelPad(adres, sub, "omslag.jpg")).toBeNull();
+    // Geen vrije submappen: alleen deze ene.
+    expect(mediaDoelPad(adres, "OUT/Video/Social Media Reels", "reel.mp4")).toBeNull();
+    expect(mediaDoelPad(adres, "OUT/Video/Iets anders", "reel.mp4")).toBeNull();
+  });
+
   it("laat in OUT/Video geen foto of iets anders toe", () => {
     expect(mediaDoelPad(adres, "OUT/Video", "still.jpg")).toBeNull();
     expect(mediaDoelPad(adres, "OUT/Video", "rapport.pdf")).toBeNull();

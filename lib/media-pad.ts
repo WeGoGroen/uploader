@@ -65,6 +65,10 @@ export const MEDIA_SUBMAPPEN = [
   "OUT/Photo's",
   "OUT/_controle/Photo's",
   "OUT/Video",
+  // De staande clips voor social media (teaser, flits-teaser, reel) in een
+  // eigen map binnen de uitkomstenmap, zodat ze niet tussen de video's staan.
+  // Wel onder OUT/Video: de deellink van de klant neemt ze dan mee.
+  "OUT/Video/Social Media Reels/video's",
   "OUT/_controle/Video",
   "OUT/_controle/Broersma Klassiek",
   "OUT/_controle/Broersma Generatief",
@@ -167,7 +171,7 @@ const VIDEO = /\.(mp4|mov)$/i;
  * zodat de klant via de deellink alleen de echte video ziet. In geen van deze
  * mappen mag een beeld, en nergens anders video.
  */
-const VIDEO_SUBMAPPEN = ["out/video", "out/_controle/video", "in/raw/video"];
+const VIDEO_SUBMAPPEN = ["out/video", "out/video/social media reels/video's", "out/_controle/video", "in/raw/video"];
 
 /**
  * Is dit een projectmap onder de mediahoofdmap?
