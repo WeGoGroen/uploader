@@ -654,49 +654,113 @@ export async function deleteFile(accessToken: string, path: string): Promise<voi
   throw new DropboxApiError(res.status, `Dropbox files/delete_v2 failed: ${res.status} ${body}`);
 }
 
+/** Wat Dropbox over een deellink teruggeeft, voor zover we ernaar kijken. */
+export interface DeellinkMeta {
+  url: string;
+  link_permissions?: {
+    effective_audience?: { ".tag"?: string };
+    resolved_visibility?: { ".tag"?: string };
+    require_password?: boolean;
+  };
+}
+
+/**
+ * Opent deze link bij iedereen die hem heeft, zonder inlog en zonder wachtwoord?
+ *
+ * `effective_audience` is wat er werkelijk geldt, ná het teambeleid; een link
+ * die als openbaar is aangevraagd kan daar alsnog op "team" uitkomen. Ontbreekt
+ * dat veld, dan zegt `resolved_visibility` hetzelfde in de oudere bewoording.
+ * Zegt Dropbox er niets over, dan is dat geen ja.
+ */
+export function isOpenbareLink(meta: DeellinkMeta): boolean {
+  const rechten = meta.link_permissions;
+  if (!rechten || rechten.require_password === true) return false;
+  const publiek = rechten.effective_audience?.[".tag"] ?? rechten.resolved_visibility?.[".tag"];
+  return publiek === "public";
+}
+
+/** Iedereen met de link mag kijken. Expliciet, zodat de standaard van het team er niet toe doet. */
+const OPENBAAR = { audience: "public", access: "viewer" } as const;
+
+/**
+ * De deellink van een bestand of map: de bestaande als die er is, anders een
+ * nieuwe. Wat terugkomt is altijd openbaar.
+ *
+ * Tot 26 november vroeg dit niets over de zichtbaarheid en kreeg de link wat
+ * het team als standaard had staan. Dat was toevallig "iedereen", maar één
+ * wijziging in de beheerconsole had elke nieuwe link — ook die naar een klant
+ * gaat — stil tot "alleen team" gemaakt. Nu vragen we er uitdrukkelijk om, en
+ * een bestaande link die níet openbaar is wordt het alsnog gemaakt. Lukt dat
+ * niet (het teambeleid verbiedt het), dan is dat een fout en geen link: een
+ * adres waar de klant op een inlogscherm uitkomt is erger dan geen adres.
+ */
 export async function getOrCreateSharedLink(accessToken: string, path: string): Promise<string> {
+  const headers = {
+    Authorization: `Bearer ${accessToken}`,
+    "Content-Type": "application/json",
+  };
+
+  let meta: DeellinkMeta;
   const create = await fetch(`${DROPBOX_API_BASE}/sharing/create_shared_link_with_settings`, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ path }),
+    headers,
+    body: JSON.stringify({ path, settings: OPENBAAR }),
   });
   if (create.ok) {
-    const data = (await create.json()) as { url: string };
-    return data.url;
+    meta = (await create.json()) as DeellinkMeta;
+  } else {
+    const body = await create.text().catch(() => "");
+    if (!body.includes("shared_link_already_exists")) {
+      throw new DropboxApiError(
+        create.status,
+        `Dropbox create_shared_link_with_settings failed: ${create.status} ${body}`
+      );
+    }
+
+    // Al een link voor deze map: die bestaande ophalen i.p.v. te falen.
+    const list = await fetch(`${DROPBOX_API_BASE}/sharing/list_shared_links`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ path, direct_only: true }),
+    });
+    if (!list.ok) {
+      const listBody = await list.text().catch(() => "");
+      throw new DropboxApiError(
+        list.status,
+        `Dropbox list_shared_links failed: ${list.status} ${listBody}`
+      );
+    }
+    const listData = (await list.json()) as { links: DeellinkMeta[] };
+    if (!listData.links[0]) {
+      throw new DropboxApiError(500, "Dropbox meldde een bestaande link, maar gaf er geen terug");
+    }
+    // Staat er een openbare tussen, dan die; anders de eerste, die hieronder openbaar wordt gemaakt.
+    meta = listData.links.find(isOpenbareLink) ?? listData.links[0];
   }
 
-  const body = await create.text().catch(() => "");
-  if (!body.includes("shared_link_already_exists")) {
-    throw new DropboxApiError(
-      create.status,
-      `Dropbox create_shared_link_with_settings failed: ${create.status} ${body}`
-    );
-  }
+  if (isOpenbareLink(meta)) return meta.url;
 
-  // Al een link voor deze map: die bestaande ophalen i.p.v. te falen.
-  const list = await fetch(`${DROPBOX_API_BASE}/sharing/list_shared_links`, {
+  // Dezelfde link, hetzelfde adres — alleen de instelling verandert.
+  const wijzig = await fetch(`${DROPBOX_API_BASE}/sharing/modify_shared_link_settings`, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ path, direct_only: true }),
+    headers,
+    body: JSON.stringify({ url: meta.url, settings: { audience: "public", require_password: false } }),
   });
-  if (!list.ok) {
-    const listBody = await list.text().catch(() => "");
+  if (!wijzig.ok) {
+    const body = await wijzig.text().catch(() => "");
     throw new DropboxApiError(
-      list.status,
-      `Dropbox list_shared_links failed: ${list.status} ${listBody}`
+      wijzig.status,
+      `De deellink is niet openbaar en Dropbox wil hem niet openbaar maken: ${wijzig.status} ${body}`
     );
   }
-  const listData = (await list.json()) as { links: { url: string }[] };
-  if (!listData.links[0]) {
-    throw new DropboxApiError(500, "Dropbox meldde een bestaande link, maar gaf er geen terug");
+  const gewijzigd = (await wijzig.json()) as DeellinkMeta;
+  if (!isOpenbareLink(gewijzigd)) {
+    throw new DropboxApiError(
+      409,
+      "De deellink is niet openbaar te maken — het delen buiten het team staat bij Dropbox waarschijnlijk uit"
+    );
   }
-  return listData.links[0].url;
+  return gewijzigd.url;
 }
 
 /**
