@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { configVoorProduct } from "./mediatask-format";
+import { configVoorProduct, configVoorSoort } from "./mediatask-format";
 
 const NEN = {
   configuration: [
@@ -65,5 +65,21 @@ describe("configVoorProduct", () => {
 
   it("geeft een lege configuratie terug zonder product", () => {
     expect(configVoorProduct(null, { vandaag: "2026-09-09" })).toEqual({});
+  });
+});
+
+describe("configVoorSoort", () => {
+  it("zet een huurpuntentelling altijd op 2D, ook als er 3D stond", () => {
+    expect(configVoorSoort({ option: "3D", style: "STD" }, "huurpunten")).toEqual({ option: "2D", style: "STD" });
+    expect(configVoorSoort({ option: "", style: "STD" }, "huurpunten")).toEqual({ option: "2D", style: "STD" });
+  });
+
+  it("laat NEN2580 en commercieel met rust", () => {
+    expect(configVoorSoort({ option: "3D" }, "")).toEqual({ option: "3D" });
+    expect(configVoorSoort({ option: "3D" }, "commercieel")).toEqual({ option: "3D" });
+  });
+
+  it("verzint geen 2D/3D-veld voor een product dat het niet heeft", () => {
+    expect(configVoorSoort({ house_type: "A" }, "huurpunten")).toEqual({ house_type: "A" });
   });
 });

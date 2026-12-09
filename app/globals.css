@@ -71,6 +71,10 @@ body {
 }
 @media (min-width: 760px) {
   .shell { grid-template-columns: 246px 1fr; padding: 12px; gap: 12px; height: 100vh; overflow: hidden; }
+  /* Op een iPad is 100vh hoger dan wat je ziet: de adresbalk van Safari telt
+     mee. De onderkant van het menu viel daardoor buiten beeld. dvh is de
+     hoogte die er echt is; de regel hierboven blijft staan als terugval. */
+  @supports (height: 100dvh) { .shell { height: 100dvh; } }
 }
 
 /* ================= zijbalk ================= */
@@ -88,8 +92,12 @@ body {
   .side {
     border-radius: 20px;
     height: 100%;
-    overflow: hidden;
+    /* Vangnet: past het menu ondanks alles niet (heel laag scherm, extra
+       regels), dan is de onderkant in elk geval nog te bereiken. */
+    overflow: hidden auto;
+    scrollbar-width: none;
   }
+  .side::-webkit-scrollbar { display: none; }
 }
 
 .mark { display: flex; flex-direction: column; gap: 2px; padding: 4px 8px 0; }
@@ -2254,4 +2262,50 @@ textarea.control { min-height: 96px; padding: 12px 14px; resize: vertical; line-
   padding: 14px 16px; border-radius: 12px;
   background: var(--accent-wash); color: var(--accent-text);
   font-size: 14px; font-weight: 550;
+}
+
+/* ================= zijbalk op een laag scherm ================= */
+/*
+  Het menu passend op één scherm.
+
+  Het volledige menu is ruim 820 px hoog. Een liggende iPad heeft daar niet
+  genoeg hoogte voor, en omdat het menu niet meescrolt verdween de onderkant
+  (taal, je naam, uitloggen) gewoon uit beeld. Het menu blijft wat het is —
+  zelfde onderdelen, zelfde volgorde — maar gaat op een laag scherm dichter op
+  elkaar staan. De knoppen waar je op tikt houden hun 44 px.
+
+  Staat onderaan dit bestand omdat het de gewone zijbalkregels moet
+  overschrijven; die hebben dezelfde zwaarte en winnen anders op volgorde.
+*/
+@media (min-width: 760px) and (max-height: 860px) {
+  .side { gap: 12px; padding: 14px 14px; }
+  .mark { padding-top: 0; }
+  .mark b { font-size: 20px; }
+  .nav { gap: 2px; }
+  .nav-item, .nav-upload { min-height: 44px; }
+  .nav-upload { margin-bottom: 2px; }
+  .nav-groep { margin: 8px 0 4px; }
+  .side-block.is-compact .svc { min-height: 26px; }
+  .side-foot { margin-top: 0; }
+  /* Icoon en naam naast elkaar in plaats van onder elkaar. */
+  .side-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .side-tile { flex-direction: row; align-items: center; min-width: 0; min-height: 44px; padding: 0 6px; gap: 5px; font-size: 11.5px; }
+  .side-tile-icon { flex: none; width: 16px; height: 16px; background: none; }
+  .side-tile[aria-current="true"] .side-tile-icon { background: none; }
+  .taal-knop { margin-top: 0; padding: 3px; }
+  .taal-knop-optie { min-height: 30px; }
+  .user-badge { min-height: 46px; }
+}
+/* Nog lager (kleine iPad liggend, of met de tabbalk van Safari erbij): het
+   merk naast zijn ondertitel en de statusregels nog iets compacter. */
+@media (min-width: 760px) and (max-height: 720px) {
+  .side { gap: 9px; padding: 12px 14px; }
+  .mark { flex-direction: row; align-items: baseline; gap: 8px; }
+  .mark span { font-size: 9px; letter-spacing: 0.12em; }
+  .nav-groep { margin: 5px 0 3px; }
+  .side-block.is-compact .svc { min-height: 23px; }
+  .side-block.is-compact .svc-name { font-size: 12.5px; }
+  .taal-knop-optie { min-height: 28px; }
+  .user-badge { min-height: 44px; }
+  .avatar { width: 28px; height: 28px; }
 }

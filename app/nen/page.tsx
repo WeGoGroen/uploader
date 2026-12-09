@@ -7,7 +7,7 @@ import type { AddressDetails, AddressSuggestion, NearbyAddress } from "@/lib/pdo
 import TodayAppointments from "@/components/TodayAppointments";
 import type { DraftRecord as ServerDraftRecord } from "@/lib/drafts";
 import { normalizeForMatch } from "@/lib/address-format";
-import { configVoorProduct, productVoorSoort } from "@/lib/mediatask-format";
+import { configVoorProduct, configVoorSoort, productVoorSoort } from "@/lib/mediatask-format";
 import { meldGestart, startHartslag, type OpnameMelding } from "@/lib/opname-melden";
 import { tijdslimiet } from "@/lib/tijdslimiet";
 import { useTaal } from "@/components/TaalProvider";
@@ -677,9 +677,17 @@ export default function UploadNen() {
     const product = productVoorSoort(config?.products ?? [], nieuw);
     if (!product) return;
     setProductId(product.id);
-    setProductConfig((huidig) =>
-      configVoorProduct(product, { m2: grossFloorAreaHint, vandaag: vandaagIso(), huidig })
-    );
+    setProductConfig((huidig) => {
+      // Een huurpuntentelling is altijd 2D. Ga je er weer vanaf, dan hoort die
+      // afgedwongen 2D niet te blijven hangen: het veld valt terug op de
+      // standaard (3D) in plaats van op wat de schakelaar erin gezet had.
+      const basis = { ...huidig };
+      if (soortPlattegrond === "huurpunten") delete basis.option;
+      return configVoorSoort(
+        configVoorProduct(product, { m2: grossFloorAreaHint, vandaag: vandaagIso(), huidig: basis }),
+        nieuw
+      );
+    });
   }
   const soortProductOntbreekt =
     !!soortPlattegrond && !!config?.products.length && !productVoorSoort(config.products, soortPlattegrond);
@@ -687,9 +695,14 @@ export default function UploadNen() {
   const finalProductId = config?.products.length ? productId : manualProductId ? Number(manualProductId) : "";
   const finalPriorityId = config?.priorities.length ? priorityId : manualPriorityId;
   const finalAgencyId = config?.agencies.length ? agencyId : manualAgencyId;
-  const finalProductConfig = selectedProduct
-    ? productConfig
-    : Object.fromEntries(manualConfigRows.filter((r) => r.key.trim()).map((r) => [r.key.trim(), r.value]));
+  // Vangnet bij het versturen: wat er ook in de state staat (een bewaarde
+  // opname, een productwissel), een huurpuntentelling gaat als 2D weg.
+  const finalProductConfig = configVoorSoort(
+    selectedProduct
+      ? productConfig
+      : Object.fromEntries(manualConfigRows.filter((r) => r.key.trim()).map((r) => [r.key.trim(), r.value])),
+    soortPlattegrond
+  );
 
   async function send() {
     if (!finalProductId || !finalPriorityId || !finalAgencyId || !mtCity || !mtStreet || !mtNumber) return;
@@ -1420,8 +1433,11 @@ export default function UploadNen() {
                         {c.type === "select" ? (
                           <select
                             id={`mt-cfg-${c.name}`}
-                            className={`control${productConfig[c.name] ? " is-filled" : ""}`}
-                            value={productConfig[c.name] ?? ""}
+                            className={`control${finalProductConfig[c.name] ? " is-filled" : ""}`}
+                            value={finalProductConfig[c.name] ?? ""}
+                            // Bij een huurpuntentelling ligt 2D vast; een keuze
+                            // die toch niet meetelt hoort niet aanklikbaar te zijn.
+                            disabled={c.name === "option" && soortPlattegrond === "huurpunten"}
                             onChange={(e) => setProductConfig((v) => ({ ...v, [c.name]: e.target.value }))}
                           >
                             <option value="">{t("nen.kies")}</option>

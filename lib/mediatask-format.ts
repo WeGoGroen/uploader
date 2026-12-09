@@ -122,3 +122,23 @@ export function productVoorSoort<T extends { full_name: string }>(
     null
   );
 }
+
+/**
+ * Een huurpuntentelling gaat altijd als 2D-plattegrond de deur uit.
+ *
+ * De standaard voor elk product is 3D, en wat er al gekozen stond blijft bij
+ * een productwissel staan. Zonder deze regel nam de huurpuntentelling dus de
+ * 3D van de NEN2580-opname over. Bewust een aparte stap bovenop
+ * configVoorProduct: zo geldt hij ook voor een bewaarde opname waar nog 3D in
+ * staat, en voor de handmatige invoer zonder gekoppelde productlijst.
+ *
+ * Alleen waar het veld "option" bestaat; een product zonder 2D/3D-keuze krijgt
+ * er geen bij.
+ */
+export function configVoorSoort(
+  config: Record<string, string>,
+  soort: "" | "huurpunten" | "commercieel"
+): Record<string, string> {
+  if (soort !== "huurpunten" || !("option" in config) || config.option === "2D") return config;
+  return { ...config, option: "2D" };
+}
