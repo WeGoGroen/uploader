@@ -277,6 +277,15 @@ export default function Sidebar({
           </span>
           {t("zijbalk.dashboard")}
         </a>
+        <a href="/vandaag" className="nav-item" aria-current={pathname === "/vandaag" ? "true" : undefined}>
+          <span className="nav-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M3 9h18M8 2v4M16 2v4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </span>
+          {t("zijbalk.vandaag")}
+        </a>
 
         {/* De drie uploadknoppen apart gezet: dat is het werk waarvoor de app
             bestaat, en als vierde en vijfde regel in een rij gelijkvormige
