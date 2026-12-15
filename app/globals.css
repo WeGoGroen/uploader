@@ -2309,3 +2309,82 @@ textarea.control { min-height: 96px; padding: 12px 14px; resize: vertical; line-
   .user-badge { min-height: 44px; }
   .avatar { width: 28px; height: 28px; }
 }
+
+/* ================= vandaag-scherm (app/vandaag) =================
+   Eén blik op de iPad: de volgende afspraak met afteller en route, daaronder
+   de afspraken van vandaag met of het werk al geüpload is. Het kopvlak neemt
+   het donker van de zijbalk over, de rijen de tijd-pil van het dashboard. */
+.vd { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 760px; margin: 0 auto; }
+.vd-hero {
+  display: flex; flex-direction: column; gap: 14px;
+  background: var(--side); color: var(--side-ink);
+  border-radius: 20px; padding: 18px;
+}
+.vd-next {
+  display: flex; align-items: stretch; gap: 20px;
+  background: var(--side-2); border-radius: var(--r); padding: 16px 20px;
+}
+.vd-next-klok { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.vd-kick {
+  font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--side-faint); white-space: nowrap;
+}
+.vd-cd {
+  font-family: var(--mono); font-size: 44px; font-weight: 700; line-height: 1;
+  letter-spacing: -0.02em; color: var(--brand); font-variant-numeric: tabular-nums;
+}
+.vd-next-adres {
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 2px;
+  flex: 1; min-width: 0; border-left: 1px solid #4a534d; padding-left: 20px;
+}
+/* Geen ellipsis: het huisnummer staat achteraan en is het belangrijkste deel. */
+.vd-next-straat { font-size: 19px; font-weight: 650; letter-spacing: -0.015em; color: #fff; overflow-wrap: anywhere; }
+.vd-next-meta { font-size: 14.5px; font-weight: 500; color: var(--side-faint); }
+.vd-route {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: var(--tap); padding: 0 20px; border-radius: 999px;
+  background: var(--accent); color: #fff; text-decoration: none;
+  font-size: 15.5px; font-weight: 600; letter-spacing: -0.01em; text-align: center;
+}
+.vd-route:hover { background: var(--accent-ink); }
+.vd-route:active { transform: scale(0.985); }
+@media (max-width: 520px) {
+  .vd-next { flex-direction: column; gap: 12px; }
+  .vd-next-adres { border-left: 0; padding-left: 0; border-top: 1px solid #4a534d; padding-top: 12px; }
+}
+
+.vd-lijst { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; }
+.vd-lijst > .note { padding: 18px 20px; }
+.vd-lijst-kop {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 16px 20px 12px;
+}
+.vd-telling { font-size: 13px; font-weight: 600; color: var(--accent-text); white-space: nowrap; }
+.vd-rijen { list-style: none; margin: 0; padding: 0; }
+.vd-rij {
+  display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center;
+  column-gap: 12px; min-height: 64px; padding: 10px 20px; border-top: 1px solid var(--rule);
+}
+.vd-rij.is-klaar { background: var(--inset); }
+.vd-rij.is-klaar .vd-straat { color: var(--ink-soft); }
+.vd-rij.is-volgende { background: var(--accent-wash); }
+.vd-rij.is-volgende .vd-tijd { background: var(--paper); }
+.vd-tijd { justify-self: start; }
+.vd-tijd.is-geweest { color: var(--ink-faint); background: var(--rule); }
+.vd-adres { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.vd-straat { font-size: 15px; font-weight: 650; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.vd-regel {
+  font-size: 12.5px; font-weight: 500; color: var(--ink-soft);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vd-pil {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  min-height: 40px; padding: 0 14px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  white-space: nowrap; text-decoration: none;
+}
+.vd-pil.is-ok { background: var(--ok-wash); color: var(--ok); }
+.vd-rij.is-klaar .vd-pil.is-ok { background: var(--paper); }
+.vd-pil.is-open { background: var(--warn-wash); color: var(--warn); }
+.vd-pil.is-open:hover { background: #fbe6c8; }
+.vd-pil.is-volgende { background: var(--accent); color: #fff; }
