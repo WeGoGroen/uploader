@@ -589,7 +589,16 @@ export async function requestPhotoUploads(
     // vorm voor pointclouds werkt. Foto's aan een order hangen kan alleen in
     // hun eigen UI. Deze vertaling maakt daar de nette linkenterugval van in
     // plaats van een kale fout per bestand.
-    if (err instanceof MediataskApiError && (err.status === 422 || err.status === 404)) {
+    //
+    // Sinds 22-12 komt diezelfde weigering als 400 met een lege body ("{}"):
+    // bij een NEN-order stonden daardoor alle foto's en de video als "niet
+    // aangekomen" op het scherm, terwijl de scans (zelfde PATCH, ander veld)
+    // gewoon aankwamen en het beeld via de Dropbox-links in de opmerking bij
+    // de verwerker ligt.
+    if (
+      err instanceof MediataskApiError &&
+      (err.status === 400 || err.status === 422 || err.status === 404)
+    ) {
       throw new GeenDirecteUpload(`Mediatask accepteert geen foto-bijlagen via de API (${err.status})`);
     }
     throw err;
